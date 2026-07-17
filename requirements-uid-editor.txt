@@ -1,0 +1,7 @@
+# Optional accelerated JSON backend used by the bundled palsav fork.
+# The GUI itself uses Python 3.13's standard-library Tkinter.
+orjson>=3.10.12,<4
+
+# Tests and Windows EXE build
+pytest>=8.3,<10
+pyinstaller>=6.11,<7

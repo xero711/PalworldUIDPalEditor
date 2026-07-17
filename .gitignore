@@ -52,6 +52,7 @@ tmp/*.tmp
 *.pyo
 
 .build/
+build_uid_editor/
 uv.lock
 
 Logs/
@@ -78,3 +79,30 @@ XGP_converted_saves/
 *.savc
 *.7z
 .pytest_cache/
+
+# UID editor build/release output and local .NET state
+/dist_uid_editor*/
+/.vs/
+/TestResults/
+*.trx
+*.user
+*.suo
+
+# Locally extracted Palworld material and restricted runtime binaries.
+# Keep these available for local builds, but do not redistribute them in Git.
+/resources/pal_icons/
+/resources/game_data/ja-JP.json
+/runtime/*.pyd
+
+# Local credentials
+/.env
+/.env.*
+!/.env.example
+*.pfx
+*.p12
+*.key
+
+# Local UID-editor verification artifacts (never production save inputs)
+/analysis_latest_pals.json
+/verification_latest_*/
+/.portable_python/

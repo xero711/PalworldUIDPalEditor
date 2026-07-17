@@ -32,6 +32,7 @@ MODULE_MAP: dict[str, dict] = {
     'palworld_coord':        {'import_as': 'palworld_coord',        'parent': 'src'},
     'i18n':                  {'import_as': 'i18n',                  'parent': 'src'},
     'palworld_xgp_import':   {'import_as': 'palworld_xgp_import',  'parent': 'src'},
+    'uid_pal_editor':        {'import_as': 'uid_pal_editor',       'parent': 'src'},
 
     'palsav':                {'installed': True},
     'palooz':                {'installed': True},

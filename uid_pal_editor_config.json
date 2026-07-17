@@ -1,0 +1,18 @@
+{
+  "max_level": 80,
+  "max_iv": 100,
+  "max_soul_rank": 20,
+  "max_condensation_rank": 5,
+  "max_work_suitability_rank": 10,
+  "max_duplicate_count": 100,
+  "max_friendship_points": 250000,
+  "max_exp": 144829235,
+  "max_hp": 9223372036854775,
+  "allow_unknown_character_ids": false,
+  "allow_unknown_passive_skills": false,
+  "allow_unknown_active_skills": false,
+  "include_inferred_base_workers": false,
+  "require_server_stopped_for_save": true,
+  "verify_round_trip_before_replace": true,
+  "require_catalog_build_match_for_save": true
+}

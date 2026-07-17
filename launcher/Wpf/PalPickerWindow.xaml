@@ -1,0 +1,98 @@
+<Window x:Class="PalworldUIDPalEditor.Wpf.PalPickerWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="パルの種類を選択"
+        Width="940" Height="650"
+        MinWidth="760" MinHeight="540"
+        Language="ja-JP"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False"
+        Style="{StaticResource AppWindowStyle}"
+        Loaded="Window_Loaded"
+        Closed="Window_Closed">
+    <Border x:Name="ClientBackground"
+            Tag="PickerClientChrome"
+            Background="{DynamicResource AppBackgroundBrush}"
+            Padding="14">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.Row="0" Text="パルの種類を選択" FontSize="24" FontWeight="SemiBold" />
+
+        <Border Grid.Row="1" Style="{StaticResource CardStyle}" Margin="0,10,0,10">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="名前・ID検索" Margin="0,0,10,0" />
+                <TextBox Grid.Column="1" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                         TextChanged="Search_TextChanged" />
+                <TextBlock Grid.Column="2" Text="{Binding ResultText}" Foreground="{DynamicResource MutedBrush}"
+                           Margin="12,0,0,0" />
+            </Grid>
+        </Border>
+
+        <Border Grid.Row="2" Style="{StaticResource CardStyle}" Padding="8">
+            <ItemsControl ItemsSource="{Binding VisibleItems}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <UniformGrid Columns="2" Rows="3" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Button Style="{StaticResource PalRowButtonStyle}" Tag="{Binding}"
+                                Click="Character_Click" Margin="4" MinHeight="90">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="72" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Border Width="64" Height="64" CornerRadius="9"
+                                        Background="{DynamicResource SurfaceAltBrush}">
+                                    <Image Source="{Binding IconPath, IsAsync=True}" Stretch="Uniform" Margin="4" />
+                                </Border>
+                                <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold"
+                                               TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"
+                                               ToolTip="{Binding Name}" />
+                                    <TextBlock Text="{Binding Id}" Foreground="{DynamicResource MutedBrush}"
+                                               Margin="0,3,0,0" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"
+                                               ToolTip="{Binding Id}" />
+                                    <TextBlock Text="{Binding Description}" Foreground="{DynamicResource MutedBrush}"
+                                               FontSize="11" Margin="0,3,0,0"
+                                               TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                                               ToolTip="{Binding Description}" />
+                                </StackPanel>
+                            </Grid>
+                        </Button>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </Border>
+
+        <Grid Grid.Row="3" Margin="0,10,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Button Content="前へ" Click="Previous_Click" IsEnabled="{Binding CanGoPrevious}" />
+            <Button Grid.Column="1" Content="次へ" Click="Next_Click" IsEnabled="{Binding CanGoNext}" Margin="8,0,0,0" />
+            <TextBlock Grid.Column="2" Text="{Binding PageText}" HorizontalAlignment="Center" />
+            <Button Grid.Column="3" Content="キャンセル" Click="Cancel_Click" Margin="0,0,8,0" />
+            <Button Grid.Column="4" Content="このパルを選択" Style="{StaticResource AccentButtonStyle}"
+                    Click="Confirm_Click" IsEnabled="{Binding HasSelection}" />
+        </Grid>
+    </Grid>
+    </Border>
+</Window>
