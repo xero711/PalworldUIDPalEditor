@@ -156,10 +156,10 @@ class FArchiveReader:
     unpack_u32 = struct.Struct('I').unpack
     def u32(self) -> int:
         return FArchiveReader.unpack_u32(self.data.read(4))[0]
-    unpack_i64 = struct.Struct('q').unpack
+    unpack_i64 = struct.Struct('<q').unpack
     def i64(self) -> int:
         return FArchiveReader.unpack_i64(self.data.read(8))[0]
-    unpack_u64 = struct.Struct('Q').unpack
+    unpack_u64 = struct.Struct('<Q').unpack
     def u64(self) -> int:
         return FArchiveReader.unpack_u64(self.data.read(8))[0]
     unpack_float = struct.Struct('f').unpack
@@ -211,6 +211,8 @@ class FArchiveReader:
         return self.struct(path)
     def _read_IntProperty(self, size, path):
         return {'id': self.optional_guid(), 'value': self.i32()}
+    def _read_Int16Property(self, size, path):
+        return {'id': self.optional_guid(), 'value': self.i16()}
     def _read_UInt16Property(self, size, path):
         return {'id': self.optional_guid(), 'value': self.u16()}
     def _read_UInt32Property(self, size, path):
@@ -223,6 +225,8 @@ class FArchiveReader:
         return {'id': self.optional_guid(), 'value': self.i32()}
     def _read_FloatProperty(self, size, path):
         return {'id': self.optional_guid(), 'value': self.float()}
+    def _read_DoubleProperty(self, size, path):
+        return {'id': self.optional_guid(), 'value': self.double()}
     def _read_StrProperty(self, size, path):
         return {'id': self.optional_guid(), 'value': self.fstring()}
     def _read_NameProperty(self, size, path):
@@ -250,6 +254,21 @@ class FArchiveReader:
         key_type = self.fstring()
         value_type = self.fstring()
         _id = self.optional_guid()
+        if key_type not in self._PROP_VALUE_TYPES or value_type not in self._PROP_VALUE_TYPES:
+            logger.warning(
+                'Unknown MapProperty element type at %s (%s -> %s); preserving %d opaque bytes',
+                path, key_type, value_type, size,
+            )
+            return {
+                'key_type': key_type,
+                'value_type': value_type,
+                'key_struct_type': None,
+                'value_struct_type': None,
+                'id': _id,
+                'value': [],
+                'raw_unknown_body': self.read(size),
+                'raw_unknown': True,
+            }
         self.u32()
         count = self.u32()
         key_path = path + '.Key'
@@ -271,6 +290,19 @@ class FArchiveReader:
     def _read_SetProperty(self, size, path):
         set_type = self.fstring()
         _id = self.optional_guid()
+        if set_type != 'StructProperty':
+            logger.warning(
+                'Unsupported SetProperty element type at %s (%s); preserving %d opaque bytes',
+                path, set_type, size,
+            )
+            return {
+                'set_type': set_type,
+                'struct_type': None,
+                'id': _id,
+                'value': [],
+                'raw_unknown_body': self.read(size),
+                'raw_unknown': True,
+            }
         self.u32()
         count = self.u32()
         struct_type = None
@@ -280,7 +312,40 @@ class FArchiveReader:
         else:
             values = [self.properties_until_end() for _ in range(count)]
         return {'set_type': set_type, 'struct_type': struct_type, 'id': _id, 'value': values}
-    _READ_PROPERTY_DISPATCH: dict[str, Any] = {'StructProperty': _read_StructProperty, 'IntProperty': _read_IntProperty, 'UInt16Property': _read_UInt16Property, 'UInt32Property': _read_UInt32Property, 'UInt64Property': _read_UInt64Property, 'Int64Property': _read_Int64Property, 'FixedPoint64Property': _read_FixedPoint64Property, 'FloatProperty': _read_FloatProperty, 'StrProperty': _read_StrProperty, 'NameProperty': _read_NameProperty, 'EnumProperty': _read_EnumProperty, 'BoolProperty': _read_BoolProperty, 'ByteProperty': _read_ByteProperty, 'ArrayProperty': _read_ArrayProperty, 'MapProperty': _read_MapProperty, 'SetProperty': _read_SetProperty}
+    _READ_PROPERTY_DISPATCH: dict[str, Any] = {'StructProperty': _read_StructProperty, 'IntProperty': _read_IntProperty, 'Int16Property': _read_Int16Property, 'UInt16Property': _read_UInt16Property, 'UInt32Property': _read_UInt32Property, 'UInt64Property': _read_UInt64Property, 'Int64Property': _read_Int64Property, 'FixedPoint64Property': _read_FixedPoint64Property, 'FloatProperty': _read_FloatProperty, 'DoubleProperty': _read_DoubleProperty, 'StrProperty': _read_StrProperty, 'NameProperty': _read_NameProperty, 'EnumProperty': _read_EnumProperty, 'BoolProperty': _read_BoolProperty, 'ByteProperty': _read_ByteProperty, 'ArrayProperty': _read_ArrayProperty, 'MapProperty': _read_MapProperty, 'SetProperty': _read_SetProperty}
+    _PROP_VALUE_TYPES = {
+        'StructProperty', 'EnumProperty', 'NameProperty', 'Int16Property',
+        'IntProperty', 'BoolProperty', 'UInt16Property', 'UInt32Property',
+        'UInt64Property', 'Int64Property', 'FixedPoint64Property',
+        'FloatProperty', 'DoubleProperty', 'StrProperty',
+    }
+    def _read_opaque_simple_property(self, type_name: str, size: int, path: str) -> dict[str, Any]:
+        marker = self.read(1)
+        if marker == b'\x00':
+            _id = None
+        elif marker == b'\x01':
+            _id = self.guid()
+        else:
+            raise Exception(
+                f'Unknown type cannot be safely preserved: {type_name} ({path}); '
+                f'unexpected property-guid marker {marker!r}'
+            )
+        payload = self.read(size)
+        if len(payload) != size:
+            raise Exception(
+                f'Unknown type payload is truncated: {type_name} ({path}); '
+                f'expected {size}, got {len(payload)}'
+            )
+        logger.warning(
+            'Unknown simple property type at %s (%s); preserving %d opaque bytes',
+            path, type_name, size,
+        )
+        return {
+            'id': _id,
+            'value': payload,
+            'raw_unknown': True,
+            'raw_unknown_simple': True,
+        }
     def property(self, type_name: str, size: int, path: str, nested_caller_path: str='') -> dict[str, Any]:
         if path in self.custom_properties and (path is not nested_caller_path or nested_caller_path == ''):
             value = self.custom_properties[path][0](self, type_name, size, path)
@@ -288,8 +353,9 @@ class FArchiveReader:
         else:
             handler = FArchiveReader._READ_PROPERTY_DISPATCH.get(type_name)
             if handler is None:
-                raise Exception(f'Unknown type: {type_name} ({path})')
-            value = handler(self, size, path)
+                value = self._read_opaque_simple_property(type_name, size, path)
+            else:
+                value = handler(self, size, path)
         value['type'] = type_name
         return value
     def prop_value(self, type_name: str, struct_type_name: str, path: str):
@@ -301,14 +367,26 @@ class FArchiveReader:
             return self.fstring()
         elif type_name == 'IntProperty':
             return self.i32()
+        elif type_name == 'Int16Property':
+            return self.i16()
         elif type_name == 'BoolProperty':
             return self.bool()
         elif type_name == 'UInt32Property':
             return self.u32()
+        elif type_name == 'UInt16Property':
+            return self.u16()
         elif type_name == 'StrProperty':
             return self.fstring()
         elif type_name == 'Int64Property':
             return self.i64()
+        elif type_name == 'UInt64Property':
+            return self.u64()
+        elif type_name == 'FixedPoint64Property':
+            return self.i32()
+        elif type_name == 'FloatProperty':
+            return self.float()
+        elif type_name == 'DoubleProperty':
+            return self.double()
         else:
             raise Exception(f'Unknown property value type: {type_name} ({path})')
     def struct(self, path: str) -> dict[str, Any]:
@@ -335,6 +413,22 @@ class FArchiveReader:
                 logger.debug(f'Assuming struct type: {struct_type} ({path})')
             return self.properties_until_end(path)
     def array_property(self, array_type: str, size: int, path: str):
+        supported = {
+            'StructProperty', 'Int16Property', 'IntProperty', 'UInt16Property',
+            'UInt32Property', 'Int64Property', 'UInt64Property', 'FloatProperty',
+            'DoubleProperty', 'StrProperty', 'EnumProperty', 'NameProperty',
+            'Guid', 'BoolProperty', 'ByteProperty',
+        }
+        if array_type not in supported:
+            logger.warning(
+                'Unknown ArrayProperty element type at %s (%s); preserving %d opaque bytes',
+                path, array_type, size,
+            )
+            return {
+                'values': [],
+                'raw_unknown_body': self.read(size),
+                'raw_unknown': True,
+            }
         count = self.u32()
         value = {}
         if array_type == 'StructProperty':
@@ -354,12 +448,32 @@ class FArchiveReader:
     def array_value(self, array_type: str, count: int, size: int, path: str):
         values = []
         decode_func: Callable
-        if array_type == 'EnumProperty':
+        if array_type == 'IntProperty':
+            decode_func = self.i32
+        elif array_type == 'Int16Property':
+            decode_func = self.i16
+        elif array_type == 'UInt16Property':
+            decode_func = self.u16
+        elif array_type == 'UInt32Property':
+            decode_func = self.u32
+        elif array_type == 'Int64Property':
+            decode_func = self.i64
+        elif array_type == 'UInt64Property':
+            decode_func = self.u64
+        elif array_type == 'FloatProperty':
+            decode_func = self.float
+        elif array_type == 'DoubleProperty':
+            decode_func = self.double
+        elif array_type == 'StrProperty':
+            decode_func = self.fstring
+        elif array_type == 'EnumProperty':
             decode_func = self.fstring
         elif array_type == 'NameProperty':
             decode_func = self.fstring
         elif array_type == 'Guid':
             decode_func = self.guid
+        elif array_type == 'BoolProperty':
+            decode_func = self.bool
         elif array_type == 'ByteProperty':
             if size == count:
                 return self.byte_list(count)
@@ -451,8 +565,8 @@ class FArchiveWriter:
     _pack_u16 = struct.Struct('H').pack
     _pack_i32 = struct.Struct('i').pack
     _pack_u32 = struct.Struct('I').pack
-    _pack_i64 = struct.Struct('q').pack
-    _pack_u64 = struct.Struct('Q').pack
+    _pack_i64 = struct.Struct('<q').pack
+    _pack_u64 = struct.Struct('<Q').pack
     _pack_float = struct.Struct('f').pack
     _pack_double = struct.Struct('d').pack
     _pack_byte = struct.Struct('B').pack
@@ -550,6 +664,10 @@ class FArchiveWriter:
         self.optional_guid(property.get('id', None))
         self.i32(property['value'])
         return 4
+    def _write_Int16Property(self, property):
+        self.optional_guid(property.get('id', None))
+        self.i16(property['value'])
+        return 2
     def _write_UInt16Property(self, property):
         self.optional_guid(property.get('id', None))
         self.u16(property['value'])
@@ -574,6 +692,10 @@ class FArchiveWriter:
         self.optional_guid(property.get('id', None))
         self.float(property['value'])
         return 4
+    def _write_DoubleProperty(self, property):
+        self.optional_guid(property.get('id', None))
+        self.double(property['value'])
+        return 8
     def _write_StrProperty(self, property):
         self.optional_guid(property.get('id', None))
         return self.fstring(property['value'])
@@ -599,6 +721,9 @@ class FArchiveWriter:
         self.fstring(property['array_type'])
         self.optional_guid(property.get('id', None))
         start = self.data.tell()
+        if property.get('raw_unknown') and 'raw_unknown_body' in property.get('value', {}):
+            self.write(coerce_bytes(property['value']['raw_unknown_body']))
+            return self.data.tell() - start
         self.array_property(property['array_type'], property['value'])
         return self.data.tell() - start
     def _write_MapProperty(self, property):
@@ -606,6 +731,9 @@ class FArchiveWriter:
         self.fstring(property['value_type'])
         self.optional_guid(property.get('id', None))
         start = self.data.tell()
+        if property.get('raw_unknown') and 'raw_unknown_body' in property:
+            self.write(coerce_bytes(property['raw_unknown_body']))
+            return self.data.tell() - start
         self.u32(0)
         self.u32(len(property['value']))
         for entry in property['value']:
@@ -616,6 +744,9 @@ class FArchiveWriter:
         self.fstring(property['set_type'])
         self.optional_guid(property.get('id', None))
         start = self.data.tell()
+        if property.get('raw_unknown') and 'raw_unknown_body' in property:
+            self.write(coerce_bytes(property['raw_unknown_body']))
+            return self.data.tell() - start
         self.u32(0)
         self.u32(len(property['value']))
         struct_type = property.get('struct_type', None)
@@ -625,8 +756,13 @@ class FArchiveWriter:
             else:
                 self.properties(element)
         return self.data.tell() - start
-    _WRITE_PROPERTY_DISPATCH: dict[str, Any] = {'StructProperty': _write_StructProperty, 'IntProperty': _write_IntProperty, 'UInt16Property': _write_UInt16Property, 'UInt32Property': _write_UInt32Property, 'UInt64Property': _write_UInt64Property, 'Int64Property': _write_Int64Property, 'FixedPoint64Property': _write_FixedPoint64Property, 'FloatProperty': _write_FloatProperty, 'StrProperty': _write_StrProperty, 'NameProperty': _write_NameProperty, 'EnumProperty': _write_EnumProperty, 'BoolProperty': _write_BoolProperty, 'ByteProperty': _write_ByteProperty, 'ArrayProperty': _write_ArrayProperty, 'MapProperty': _write_MapProperty, 'SetProperty': _write_SetProperty}
+    _WRITE_PROPERTY_DISPATCH: dict[str, Any] = {'StructProperty': _write_StructProperty, 'IntProperty': _write_IntProperty, 'Int16Property': _write_Int16Property, 'UInt16Property': _write_UInt16Property, 'UInt32Property': _write_UInt32Property, 'UInt64Property': _write_UInt64Property, 'Int64Property': _write_Int64Property, 'FixedPoint64Property': _write_FixedPoint64Property, 'FloatProperty': _write_FloatProperty, 'DoubleProperty': _write_DoubleProperty, 'StrProperty': _write_StrProperty, 'NameProperty': _write_NameProperty, 'EnumProperty': _write_EnumProperty, 'BoolProperty': _write_BoolProperty, 'ByteProperty': _write_ByteProperty, 'ArrayProperty': _write_ArrayProperty, 'MapProperty': _write_MapProperty, 'SetProperty': _write_SetProperty}
     def property_inner(self, property_type: str, property: dict[str, Any]) -> int:
+        if property.get('raw_unknown_simple'):
+            self.optional_guid(property.get('id', None))
+            payload = coerce_bytes(property.get('value', b''))
+            self.write(payload)
+            return len(payload)
         if 'custom_type' in property:
             custom = self.custom_properties.get(property['custom_type'])
             if custom is None:
@@ -676,17 +812,32 @@ class FArchiveWriter:
             self.fstring(value)
         elif type_name == 'IntProperty':
             self.i32(value)
+        elif type_name == 'Int16Property':
+            self.i16(value)
         elif type_name == 'BoolProperty':
             self.bool(value)
         elif type_name == 'UInt32Property':
             self.u32(value)
+        elif type_name == 'UInt16Property':
+            self.u16(value)
         elif type_name == 'StrProperty':
             self.fstring(value)
         elif type_name == 'Int64Property':
             self.i64(value)
+        elif type_name == 'UInt64Property':
+            self.u64(value)
+        elif type_name == 'FixedPoint64Property':
+            self.i32(value)
+        elif type_name == 'FloatProperty':
+            self.float(value)
+        elif type_name == 'DoubleProperty':
+            self.double(value)
         else:
             raise Exception(f'Unknown property value type: {type_name}')
     def array_property(self, array_type: str, value: dict[str, Any]):
+        if value.get('raw_unknown') and 'raw_unknown_body' in value:
+            self.write(coerce_bytes(value['raw_unknown_body']))
+            return
         if array_type == 'ByteProperty':
             buf = coerce_bytes(value['values'])
             self.u32(len(buf))
@@ -715,10 +866,18 @@ class FArchiveWriter:
         for i in range(count):
             if array_type == 'IntProperty':
                 self.i32(values[i])
+            elif array_type == 'Int16Property':
+                self.i16(values[i])
+            elif array_type == 'UInt16Property':
+                self.u16(values[i])
             elif array_type == 'UInt32Property':
                 self.u32(values[i])
             elif array_type == 'Int64Property':
                 self.i64(values[i])
+            elif array_type == 'UInt64Property':
+                self.u64(values[i])
+            elif array_type == 'DoubleProperty':
+                self.double(values[i])
             elif array_type == 'FloatProperty':
                 self.float(values[i])
             elif array_type == 'StrProperty':
@@ -729,6 +888,8 @@ class FArchiveWriter:
                 self.fstring(values[i])
             elif array_type == 'BoolProperty':
                 self.bool(values[i])
+            elif array_type == 'Guid':
+                self.guid(values[i])
             elif array_type == 'ByteProperty':
                 self.byte(values[i])
             else:

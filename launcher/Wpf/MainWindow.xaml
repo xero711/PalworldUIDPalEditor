@@ -1,0 +1,681 @@
+<Window x:Class="PalworldUIDPalEditor.Wpf.MainWindow"
+        x:Name="RootWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:PalworldUIDPalEditor.Wpf"
+        Title="パルワールド UID パルエディター"
+        Width="1500" Height="900"
+        MinWidth="1100" MinHeight="700"
+        Language="ja-JP"
+        WindowStartupLocation="CenterScreen"
+        Style="{StaticResource AppWindowStyle}"
+        Loaded="Window_Loaded"
+        SizeChanged="Window_SizeChanged"
+        Closed="Window_Closed">
+    <Grid Background="{DynamicResource AppBackgroundBrush}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <Border Grid.Row="0" Background="{DynamicResource SurfaceBrush}"
+                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1"
+                Padding="16,12">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                    <TextBlock Text="パルワールド UID パルエディター" FontSize="24" FontWeight="SemiBold" />
+                    <TextBlock Text="パルワールド 1.0 専用サーバーセーブ / Windows向け画面"
+                               Foreground="{DynamicResource MutedBrush}" FontSize="12" Margin="0,2,0,0" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" HorizontalAlignment="Right" MaxWidth="520">
+                    <TextBlock Text="{Binding VersionText}" HorizontalAlignment="Right" FontWeight="SemiBold"
+                               TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                               ToolTip="{Binding VersionText}" />
+                    <TextBlock Text="Windowsの配色（明るい / 暗い）に自動追従"
+                               Foreground="{DynamicResource MutedBrush}" FontSize="11"
+                               TextWrapping="NoWrap" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <Border Grid.Row="1" Style="{StaticResource CardStyle}" Margin="14,12,14,10"
+                IsEnabled="{Binding CanInteract}">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="2.2*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="1.3*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <TextBlock Text="PalServerフォルダー" Margin="0,0,9,0" />
+                <TextBox Grid.Column="1" Text="{Binding ServerRoot, UpdateSourceTrigger=PropertyChanged}" />
+                <Button Grid.Column="2" Content="参照…" Click="BrowseRoot_Click" Margin="8,0,0,0" />
+                <TextBlock Grid.Column="3" Text="ワールド" Margin="16,0,9,0" />
+                <ComboBox Grid.Column="4" ItemsSource="{Binding Worlds}" SelectedItem="{Binding SelectedWorld}"
+                          MinWidth="220" Tag="WorldSelector" />
+                <Button Grid.Column="5" Content="ワールドを検索" Click="RefreshWorlds_Click"
+                        Style="{StaticResource AccentButtonStyle}" Margin="8,0,0,0" />
+
+                <TextBlock Grid.Row="1" Text="ユーザー" Margin="0,9,9,0" />
+                <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding Users}"
+                          SelectedItem="{Binding SelectedUser}" Margin="0,9,0,0"
+                          Tag="UserSelector" MaxDropDownHeight="420"
+                          ToolTip="{Binding SelectedUser.DisplayLabel}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding DisplayLabel}"
+                                       TextWrapping="NoWrap"
+                                       TextTrimming="CharacterEllipsis"
+                                       FontWeight="SemiBold"
+                                       ToolTip="{Binding DisplayLabel}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+                <Button Grid.Row="1" Grid.Column="2" Content="ユーザーを読込" Click="LoadUsers_Click"
+                        Margin="8,9,0,0" />
+                <StackPanel Grid.Row="1" Grid.Column="3" Grid.ColumnSpan="3" Orientation="Horizontal"
+                            HorizontalAlignment="Right" Margin="16,9,0,0">
+                    <Button Content="所有パルを読込" Click="LoadPals_Click" Style="{StaticResource AccentButtonStyle}" />
+                    <Button Content="バックアップ" Click="Backup_Click" Margin="8,0,0,0" />
+                    <Button Content="JSON読込" Click="ImportJson_Click" Margin="8,0,0,0" />
+                    <Button Content="JSON出力" Click="ExportJson_Click" Margin="8,0,0,0" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <Grid Grid.Row="2" Margin="14,0,14,10" IsEnabled="{Binding CanInteract}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="0.40*" MinWidth="380" />
+                <ColumnDefinition Width="10" />
+                <ColumnDefinition Width="0.60*" MinWidth="570" />
+            </Grid.ColumnDefinitions>
+
+            <Border Grid.Column="0" Style="{StaticResource CardStyle}">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="140" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Text="所有パル" FontSize="18" FontWeight="SemiBold" />
+                            <TextBlock Text="{Binding PalCountText}" Foreground="{DynamicResource MutedBrush}" FontSize="11" />
+                        </StackPanel>
+                        <TextBox Grid.Column="1" Text="{Binding PalSearchText, UpdateSourceTrigger=PropertyChanged}"
+                                 TextChanged="Filter_TextChanged" Margin="12,0,8,0" ToolTip="名前・IDを検索" />
+                        <ComboBox x:Name="LocationFilterComboBox" Grid.Column="2" SelectionChanged="LocationFilter_SelectionChanged"
+                                  SelectedIndex="0" Tag="LocationSelector">
+                            <ComboBoxItem Content="すべて" />
+                            <ComboBoxItem Content="手持ち" />
+                            <ComboBoxItem Content="パルボックス" />
+                            <ComboBoxItem Content="拠点配置" />
+                            <ComboBoxItem Content="その他" />
+                        </ComboBox>
+                    </Grid>
+
+                    <ItemsControl x:Name="PalList" Grid.Row="1" Tag="PalList"
+                                  ItemsSource="{Binding VisiblePals}" Margin="0,10,0,4"
+                                  ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Style="{StaticResource PalRowButtonStyle}" Tag="{Binding}"
+                                        Click="PalRow_Click" Margin="0,0,0,4" MinHeight="48" Padding="6,3">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="44" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="86" />
+                                        </Grid.ColumnDefinitions>
+                                        <Border Width="40" Height="40" CornerRadius="7"
+                                                Background="{DynamicResource SurfaceAltBrush}">
+                                            <Image Source="{Binding IconPath, IsAsync=True}" Stretch="Uniform" Margin="2" />
+                                        </Border>
+                                        <StackPanel Grid.Column="1" Margin="8,0,6,0" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold"
+                                                       TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                                                       ToolTip="{Binding DisplayName}" />
+                                            <TextBlock Text="{Binding CharacterId}" Foreground="{DynamicResource MutedBrush}"
+                                                       FontSize="10" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                                                       ToolTip="{Binding CharacterId}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right">
+                                            <TextBlock Text="{Binding Level, StringFormat='レベル {0}'}" HorizontalAlignment="Right"
+                                                       TextWrapping="NoWrap" />
+                                            <TextBlock Text="{Binding LocationDisplay}" Foreground="{DynamicResource MutedBrush}"
+                                                       FontSize="10" HorizontalAlignment="Right"
+                                                       TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                                                       ToolTip="{Binding LocationDisplay}" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <Grid x:Name="PalListPager" Grid.Row="2" Margin="0,5,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Button Content="前へ" Click="PreviousPage_Click" IsEnabled="{Binding CanGoPrevious}" />
+                        <TextBlock Grid.Column="1" Text="{Binding PalPageText}" HorizontalAlignment="Center" />
+                        <Button Grid.Column="2" Content="次へ" Click="NextPage_Click" IsEnabled="{Binding CanGoNext}" />
+                    </Grid>
+                </Grid>
+            </Border>
+
+            <Border Grid.Column="2" Style="{StaticResource CardStyle}" Padding="10"
+                    DataContext="{Binding SelectedPal}">
+                <Grid>
+                    <TextBlock Text="左の一覧から編集するパルを選択してください。"
+                               FontSize="17" Foreground="{DynamicResource MutedBrush}"
+                               HorizontalAlignment="Center" VerticalAlignment="Center"
+                               Visibility="{Binding HasSelectedPal, ElementName=RootWindow, Converter={StaticResource InverseBoolToVisibility}}" />
+                    <Grid Visibility="{Binding HasSelectedPal, ElementName=RootWindow, Converter={StaticResource BoolToVisibility}}">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+
+                        <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="10" Padding="10" Margin="0,0,0,8">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="86" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Border Width="78" Height="78" CornerRadius="10" Background="{DynamicResource SurfaceBrush}">
+                                    <Image Source="{Binding IconPath, IsAsync=True}" Stretch="Uniform" Margin="3" />
+                                </Border>
+                                <StackPanel Grid.Column="1" Margin="10,0,10,0" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding DisplayName}" FontSize="21" FontWeight="SemiBold"
+                                               TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                                               ToolTip="{Binding DisplayName}" />
+                                    <TextBlock Text="{Binding CharacterId}" Foreground="{DynamicResource MutedBrush}"
+                                               TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                                               ToolTip="{Binding CharacterId}" />
+                                    <TextBlock Text="{Binding Summary}" Foreground="{DynamicResource MutedBrush}" FontSize="11"
+                                               TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                                               ToolTip="{Binding Summary}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                                    <Button Content="パルIDを選択…" Click="OpenPalPicker_Click"
+                                            IsEnabled="{Binding CanChangeCharacter}" />
+                                    <Button Content="アルファパル化" Click="ConvertToAlphaPal_Click"
+                                            IsEnabled="{Binding CanConvertSelectedPalToAlpha, ElementName=RootWindow}"
+                                            Margin="0,6,0,0" Tag="AlphaPalConvert"
+                                            ToolTipService.ShowOnDisabled="True"
+                                            ToolTip="対応する監査済みアルファ個体IDへ変更します。ラッキー状態は解除されます。対象は捕獲可能な通常パルのみで、保存には「差分確認して保存」が必要です。" />
+                                    <UniformGrid x:Name="OptimizationButtonGrid" Columns="2" Rows="2"
+                                                 Margin="0,3,0,0" Tag="OptimizationButtonGrid">
+                                        <Button Content="拠点用最適化" Click="ApplyBaseOptimization_Click"
+                                                IsEnabled="{Binding CanEditPassiveSkills}"
+                                                Margin="0,3,3,0" Tag="BaseOptimization"
+                                                ToolTipService.ShowOnDisabled="True"
+                                                ToolTip="パッシブ4枠を超絶技巧（作業+75%）・希少（攻撃+15%／作業+20%）・職人気質（作業+50%）・まじめ（作業+20%）へ全置換します。自己へ発動する効果の合計: 作業+165%／攻撃+15%。まだ保存しません。" />
+                                        <Button Content="牧場最適化" Click="ApplyFarmOptimization_Click"
+                                                IsEnabled="{Binding CanEditPassiveSkills}"
+                                                Margin="3,3,0,0" Tag="FarmOptimization"
+                                                ToolTipService.ShowOnDisabled="True"
+                                                ToolTip="パッシブ4枠をワーカーホリック（SAN減少-15%）・ダイエットマスター（満腹度減少-15%）・ポジティブ思考（SAN減少-10%）・小食（満腹度減少-10%）へ全置換します。まだ保存しません。" />
+                                        <Button Content="移動最適化" Click="ApplyMovementOptimization_Click"
+                                                IsEnabled="{Binding CanEditPassiveSkills}"
+                                                Margin="0,3,3,0" Tag="MovementOptimization"
+                                                ToolTipService.ShowOnDisabled="True"
+                                                ToolTip="パッシブ4枠を伝説（攻撃+20%／防御+20%／移動+20%）・神速（移動+30%）・走るのが得意（移動+20%）・すばしこい（移動+10%）へ全置換します。合計: 移動+80%／攻撃+20%／防御+20%。まだ保存しません。" />
+                                        <Button Content="戦闘最適化" Click="ApplyCombatOptimization_Click"
+                                                IsEnabled="{Binding CanEditPassiveSkills}"
+                                                Margin="3,3,0,0" Tag="CombatOptimization"
+                                                ToolTipService.ShowOnDisabled="True"
+                                                ToolTip="パッシブ4枠を鬼神（攻撃+30%／防御+5%）・脳筋（攻撃+30%／作業-50%）・冷静沈着（CT-30%／攻撃+10%）・対象パルに合う属性強化1枠へ全置換します。固定3枠は攻撃+70%／CT-30%。属性と実カタログの合計効果は適用後に表示します。まだ保存しません。" />
+                                    </UniformGrid>
+                                    <Button Content="最強化（安全な全習得）" Click="Maximize_Click"
+                                            IsEnabled="{Binding IsEditable}" Margin="0,6,0,0"
+                                            ToolTip="内部技を除外し、安全な全習得とゲーム上限まで強化します" />
+                                    <Button Content="パルを一括複製…" Click="Duplicate_Click"
+                                            IsEnabled="{Binding IsEditable}" Margin="0,6,0,0" />
+                                    <Button Content="パルを一括削除…" Click="BulkDelete_Click"
+                                            IsEnabled="{Binding IsEditable}" Margin="0,6,0,0"
+                                            Style="{StaticResource DangerButtonStyle}"
+                                            ToolTip="複数のパルをInstanceId単位で選択し、事前検証・最終確認・バックアップ後に削除します。" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+
+                        <TabControl Grid.Row="1" SelectedIndex="{Binding SelectedTabIndex, ElementName=RootWindow, Mode=TwoWay}">
+                            <TabItem Header="基本">
+                                <Grid Margin="10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="20" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+                                    <TextBlock Text="ニックネーム" Margin="0,0,8,7" />
+                                    <TextBox Grid.Column="1" Text="{Binding Nickname, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,7"
+                                             IsReadOnly="{Binding CanEditNickname, Converter={StaticResource InverseBool}}" />
+                                    <TextBlock Grid.Column="3" Text="性別" Margin="0,0,8,7" />
+                                    <ComboBox Grid.Column="4" ItemsSource="{Binding GenderOptions}"
+                                              SelectedItem="{Binding GenderDisplay, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                              IsEnabled="{Binding CanEditGender}" Margin="0,0,0,7"
+                                              ToolTip="オスまたはメスを選択" Tag="GenderSelector" />
+
+                                    <TextBlock Grid.Row="1" Text="レベル" Margin="0,0,8,7" />
+                                    <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Level, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,7"
+                                             local:BoundedNumericInput.IsEnabled="True" local:BoundedNumericInput.Minimum="1"
+                                             local:BoundedNumericInput.Maximum="{Binding LevelMaximum, ElementName=RootWindow}"
+                                             IsReadOnly="{Binding CanEditLevel, Converter={StaticResource InverseBool}}" />
+                                    <TextBlock Grid.Row="1" Grid.Column="3" Text="経験値" Margin="0,0,8,7" />
+                                    <TextBox Grid.Row="1" Grid.Column="4" Text="{Binding Exp, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,7"
+                                             local:BoundedNumericInput.IsEnabled="True" local:BoundedNumericInput.Minimum="0"
+                                             local:BoundedNumericInput.Maximum="{Binding ExpMaximum, ElementName=RootWindow}"
+                                             IsReadOnly="{Binding CanEditExp, Converter={StaticResource InverseBool}}" />
+
+                                    <TextBlock Grid.Row="2" Text="現在HP" Margin="0,0,8,7" />
+                                    <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding Hp, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,7"
+                                             local:BoundedNumericInput.IsEnabled="True" local:BoundedNumericInput.Minimum="0"
+                                             local:BoundedNumericInput.Maximum="{Binding HpMaximum, ElementName=RootWindow}"
+                                             local:BoundedNumericInput.DecimalPlaces="3"
+                                             IsReadOnly="{Binding CanEditHp, Converter={StaticResource InverseBool}}" />
+                                    <TextBlock Grid.Row="2" Grid.Column="3" Text="最大HP（読取専用）" Margin="0,0,8,7" />
+                                    <TextBox Grid.Row="2" Grid.Column="4" Text="{Binding MaxHp, Mode=OneWay}" IsReadOnly="True" Margin="0,0,0,7" />
+
+                                    <TextBlock Grid.Row="3" Text="攻撃力（読取専用）" Margin="0,0,8,7" />
+                                    <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding Attack, Mode=OneWay}" IsReadOnly="True" Margin="0,0,0,7" />
+                                    <TextBlock Grid.Row="3" Grid.Column="3" Text="防御力（読取専用）" Margin="0,0,8,7" />
+                                    <TextBox Grid.Row="3" Grid.Column="4" Text="{Binding Defense, Mode=OneWay}" IsReadOnly="True" Margin="0,0,0,7" />
+
+                                    <TextBlock Grid.Row="4" Text="作業速度（読取専用）" Margin="0,0,8,0" />
+                                    <TextBox Grid.Row="4" Grid.Column="1" Text="{Binding WorkSpeed, Mode=OneWay}" IsReadOnly="True" />
+                                    <TextBlock Grid.Row="4" Grid.Column="3" Text="インスタンスID" Margin="0,0,8,0" />
+                                    <TextBox Grid.Row="4" Grid.Column="4" Text="{Binding InstanceId, Mode=OneWay}" IsReadOnly="True" />
+                                </Grid>
+                            </TabItem>
+
+                            <TabItem Header="成長・強化">
+                                <Grid Margin="10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="16" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="16" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+                                    <TextBlock Text="HP個体値" Margin="0,0,7,7" />
+                                    <TextBox Grid.Column="1" Text="{Binding HpIv, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,7"
+                                             local:BoundedNumericInput.IsEnabled="True" local:BoundedNumericInput.Minimum="0"
+                                             local:BoundedNumericInput.Maximum="{Binding IvMaximum, ElementName=RootWindow}"
+                                             IsReadOnly="{Binding CanEditHpIv, Converter={StaticResource InverseBool}}" />
+                                    <TextBlock Grid.Column="3" Text="攻撃個体値" Margin="0,0,7,7" />
+                                    <TextBox Grid.Column="4" Text="{Binding AttackIv, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,7"
+                                             local:BoundedNumericInput.IsEnabled="True" local:BoundedNumericInput.Minimum="0"
+                                             local:BoundedNumericInput.Maximum="{Binding IvMaximum, ElementName=RootWindow}"
+                                             IsReadOnly="{Binding CanEditAttackIv, Converter={StaticResource InverseBool}}" />
+                                    <TextBlock Grid.Column="6" Text="防御個体値" Margin="0,0,7,7" />
+                                    <TextBox Grid.Column="7" Text="{Binding DefenseIv, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,7"
+                                             local:BoundedNumericInput.IsEnabled="True" local:BoundedNumericInput.Minimum="0"
+                                             local:BoundedNumericInput.Maximum="{Binding IvMaximum, ElementName=RootWindow}"
+                                             IsReadOnly="{Binding CanEditDefenseIv, Converter={StaticResource InverseBool}}" />
+
+                                    <TextBlock Grid.Row="1" Text="近接個体値" Margin="0,0,7,7" />
+                                    <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding MeleeIv, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,7"
+                                             local:BoundedNumericInput.IsEnabled="True" local:BoundedNumericInput.Minimum="0"
+                                             local:BoundedNumericInput.Maximum="{Binding IvMaximum, ElementName=RootWindow}"
+                                             IsReadOnly="{Binding CanEditMeleeIv, Converter={StaticResource InverseBool}}" />
+                                    <TextBlock Grid.Row="1" Grid.Column="3" Text="濃縮ランク" Margin="0,0,7,7" />
+                                    <TextBox Grid.Row="1" Grid.Column="4" Text="{Binding CondensationRank, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,7"
+                                             local:BoundedNumericInput.IsEnabled="True" local:BoundedNumericInput.Minimum="1"
+                                             local:BoundedNumericInput.Maximum="{Binding CondensationMaximum, ElementName=RootWindow}"
+                                             IsReadOnly="{Binding CanEditCondensationRank, Converter={StaticResource InverseBool}}" />
+                                    <TextBlock Grid.Row="1" Grid.Column="6" Text="親密度" Margin="0,0,7,7" />
+                                    <TextBox Grid.Row="1" Grid.Column="7" Text="{Binding FriendshipPoints, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,7"
+                                             local:BoundedNumericInput.IsEnabled="True" local:BoundedNumericInput.Minimum="0"
+                                             local:BoundedNumericInput.Maximum="{Binding FriendshipMaximum, ElementName=RootWindow}"
+                                             IsReadOnly="{Binding CanEditFriendshipPoints, Converter={StaticResource InverseBool}}" />
+
+                                    <TextBlock Grid.Row="2" Text="ソウル HP" Margin="0,0,7,7" />
+                                    <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding SoulHp, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,7"
+                                             local:BoundedNumericInput.IsEnabled="True" local:BoundedNumericInput.Minimum="0"
+                                             local:BoundedNumericInput.Maximum="{Binding SoulMaximum, ElementName=RootWindow}"
+                                             IsReadOnly="{Binding CanEditSoulHp, Converter={StaticResource InverseBool}}" />
+                                    <TextBlock Grid.Row="2" Grid.Column="3" Text="ソウル 攻撃" Margin="0,0,7,7" />
+                                    <TextBox Grid.Row="2" Grid.Column="4" Text="{Binding SoulAttack, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,7"
+                                             local:BoundedNumericInput.IsEnabled="True" local:BoundedNumericInput.Minimum="0"
+                                             local:BoundedNumericInput.Maximum="{Binding SoulMaximum, ElementName=RootWindow}"
+                                             IsReadOnly="{Binding CanEditSoulAttack, Converter={StaticResource InverseBool}}" />
+                                    <TextBlock Grid.Row="2" Grid.Column="6" Text="ソウル 防御" Margin="0,0,7,7" />
+                                    <TextBox Grid.Row="2" Grid.Column="7" Text="{Binding SoulDefense, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,7"
+                                             local:BoundedNumericInput.IsEnabled="True" local:BoundedNumericInput.Minimum="0"
+                                             local:BoundedNumericInput.Maximum="{Binding SoulMaximum, ElementName=RootWindow}"
+                                             IsReadOnly="{Binding CanEditSoulDefense, Converter={StaticResource InverseBool}}" />
+
+                                    <TextBlock Grid.Row="3" Text="ソウル 作業速度" Margin="0,0,7,7" />
+                                    <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding SoulWorkSpeed, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,7"
+                                             local:BoundedNumericInput.IsEnabled="True" local:BoundedNumericInput.Minimum="0"
+                                             local:BoundedNumericInput.Maximum="{Binding SoulMaximum, ElementName=RootWindow}"
+                                             IsReadOnly="{Binding CanEditSoulWorkSpeed, Converter={StaticResource InverseBool}}" />
+                                    <TextBlock Grid.Row="3" Grid.Column="3" Text="お気に入り番号" Margin="0,0,7,7" />
+                                    <TextBox Grid.Row="3" Grid.Column="4" Text="{Binding FavoriteIndex, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,7"
+                                             local:BoundedNumericInput.IsEnabled="True" local:BoundedNumericInput.Minimum="0"
+                                             local:BoundedNumericInput.Maximum="{Binding FavoriteMaximum, ElementName=RootWindow}"
+                                             IsReadOnly="{Binding CanEditFavoriteIndex, Converter={StaticResource InverseBool}}" />
+
+                                    <CheckBox Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="2" Content="覚醒"
+                                              IsChecked="{Binding Awakening}" IsEnabled="{Binding CanEditAwakening}" />
+                                    <CheckBox Grid.Row="4" Grid.Column="3" Grid.ColumnSpan="2" Content="ラッキー / 希少"
+                                              IsChecked="{Binding IsRarePal}" IsEnabled="{Binding CanEditRarePal}" />
+                                    <CheckBox Grid.Row="4" Grid.Column="6" Grid.ColumnSpan="2" Content="インポート個体 / DNA"
+                                              IsChecked="{Binding IsImportedCharacter}" IsEnabled="{Binding CanEditImportedCharacter}" />
+                                </Grid>
+                            </TabItem>
+
+                            <TabItem Header="スキル">
+                                <Grid Margin="10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="10" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="10" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Border Grid.Column="0" Style="{StaticResource CardStyle}" Padding="8">
+                                        <Grid>
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="Auto" />
+                                                <RowDefinition Height="*" />
+                                                <RowDefinition Height="Auto" />
+                                            </Grid.RowDefinitions>
+                                            <Grid>
+                                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                                <TextBlock Text="パッシブスキル" FontWeight="SemiBold" Margin="0,0,0,6" />
+                                                <TextBlock Grid.Column="1" Text="{Binding PassiveSkillCountText}"
+                                                           Foreground="{DynamicResource MutedBrush}" Margin="8,0,0,6" />
+                                            </Grid>
+                                            <ListBox Grid.Row="1" ItemsSource="{Binding PassiveSkillIds}"
+                                                     Background="{DynamicResource InputBrush}"
+                                                     Foreground="{DynamicResource ForegroundBrush}"
+                                                     BorderBrush="{DynamicResource BorderBrush}" />
+                                            <Button Grid.Row="2" Content="パッシブを選択…"
+                                                    Click="OpenPassiveSkillPicker_Click"
+                                                    IsEnabled="{Binding CanEditPassiveSkills}" Margin="0,7,0,0" />
+                                        </Grid>
+                                    </Border>
+                                    <Border Grid.Column="2" Style="{StaticResource CardStyle}" Padding="8">
+                                        <Grid>
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="Auto" />
+                                                <RowDefinition Height="*" />
+                                                <RowDefinition Height="Auto" />
+                                            </Grid.RowDefinitions>
+                                            <Grid>
+                                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                                <TextBlock Text="装備中のアクティブ技" FontWeight="SemiBold" Margin="0,0,0,6" />
+                                                <TextBlock Grid.Column="1" Text="{Binding ActiveSkillCountText}"
+                                                           Foreground="{DynamicResource MutedBrush}" Margin="8,0,0,6" />
+                                            </Grid>
+                                            <ListBox Grid.Row="1" ItemsSource="{Binding ActiveSkillIds}"
+                                                     Background="{DynamicResource InputBrush}"
+                                                     Foreground="{DynamicResource ForegroundBrush}"
+                                                     BorderBrush="{DynamicResource BorderBrush}" />
+                                            <Button Grid.Row="2" Content="装備技を選択…"
+                                                    Click="OpenActiveSkillPicker_Click"
+                                                    IsEnabled="{Binding CanEditActiveSkills}" Margin="0,7,0,0" />
+                                        </Grid>
+                                    </Border>
+                                    <Border Grid.Column="4" Style="{StaticResource CardStyle}" Padding="8">
+                                        <Grid>
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="Auto" />
+                                                <RowDefinition Height="*" />
+                                                <RowDefinition Height="Auto" />
+                                            </Grid.RowDefinitions>
+                                            <Grid>
+                                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                                <TextBlock Text="習得済みアクティブ技" FontWeight="SemiBold" Margin="0,0,0,6" />
+                                                <TextBlock Grid.Column="1" Text="{Binding MasteredSkillCountText}"
+                                                           Foreground="{DynamicResource MutedBrush}" Margin="8,0,0,6" />
+                                            </Grid>
+                                            <ListBox Grid.Row="1" ItemsSource="{Binding MasteredSkillIds}"
+                                                     Background="{DynamicResource InputBrush}"
+                                                     Foreground="{DynamicResource ForegroundBrush}"
+                                                     BorderBrush="{DynamicResource BorderBrush}" />
+                                            <Button Grid.Row="2" Content="習得技を選択…"
+                                                    Click="OpenMasteredSkillPicker_Click"
+                                                    IsEnabled="{Binding CanEditMasteredSkills}" Margin="0,7,0,0" />
+                                        </Grid>
+                                    </Border>
+                                </Grid>
+                            </TabItem>
+
+                            <TabItem Header="作業・所有">
+                                <Grid Margin="10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="1.35*" />
+                                        <ColumnDefinition Width="10" />
+                                        <ColumnDefinition Width="0.65*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Border Style="{StaticResource CardStyle}" Padding="8">
+                                        <Grid>
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="Auto" />
+                                                <RowDefinition Height="*" />
+                                                <RowDefinition Height="Auto" />
+                                            </Grid.RowDefinitions>
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Text="全作業適性" FontWeight="SemiBold" />
+                                                <TextBlock Grid.Column="1" Text="{Binding WorkSuitabilityCountText}"
+                                                           Foreground="{DynamicResource MutedBrush}" Margin="8,0,0,0" />
+                                            </Grid>
+                                            <ItemsControl Grid.Row="1" ItemsSource="{Binding WorkSuitabilities}"
+                                                          Margin="0,5,0,3">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate>
+                                                        <UniformGrid Columns="2" Rows="7" />
+                                                    </ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Border Background="{DynamicResource SurfaceAltBrush}"
+                                                                BorderBrush="{DynamicResource BorderBrush}"
+                                                                BorderThickness="1" CornerRadius="7"
+                                                                Padding="6,4" Margin="3"
+                                                                ToolTip="{Binding ToolTipText}">
+                                                            <Grid>
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="*" />
+                                                                    <ColumnDefinition Width="58" />
+                                                                </Grid.ColumnDefinitions>
+                                                                <StackPanel VerticalAlignment="Center" Margin="0,0,5,0">
+                                                                    <TextBlock Text="{Binding JapaneseName}" FontWeight="SemiBold"
+                                                                               Tag="WorkSuitabilityJapaneseName"
+                                                                               TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                                                                    <TextBlock Text="{Binding Id}" FontSize="9"
+                                                                               Foreground="{DynamicResource MutedBrush}"
+                                                                               TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                                                                </StackPanel>
+                                                                <ComboBox Grid.Column="1" ItemsSource="{Binding RankOptions}"
+                                                                          Tag="WorkSuitabilityRank"
+                                                                          SelectedItem="{Binding Rank, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                                          IsEnabled="{Binding IsEditable}"
+                                                                          HorizontalContentAlignment="Center"
+                                                                          ToolTip="{Binding ToolTipText}" />
+                                                            </Grid>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                            <TextBlock Grid.Row="2"
+                                                       Text="値は0～10。構造を安全に変換できない個体では編集できません。"
+                                                       Foreground="{DynamicResource MutedBrush}" FontSize="10" Margin="3,2,3,0" />
+                                        </Grid>
+                                    </Border>
+                                    <Border Grid.Column="2" Style="{StaticResource CardStyle}" Padding="8">
+                                        <Grid>
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
+                                                <RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
+                                                <RowDefinition Height="Auto" /><RowDefinition Height="*" />
+                                            </Grid.RowDefinitions>
+                                            <TextBlock Text="所有者UID" FontWeight="SemiBold" />
+                                            <TextBox Grid.Row="1" Text="{Binding OwnerUid, Mode=OneWay}" IsReadOnly="True" Margin="0,4,0,7" />
+                                            <TextBlock Grid.Row="2" Text="コンテナ / スロット" FontWeight="SemiBold" />
+                                            <TextBox Grid.Row="3" Text="{Binding ContainerId, Mode=OneWay}" IsReadOnly="True" Margin="0,4,0,7" />
+                                            <TextBlock Grid.Row="4" Text="読取専用メタデータ" FontWeight="SemiBold" />
+                                            <TextBox Grid.Row="5" Text="{Binding ReadonlyMetadataText, Mode=OneWay}" IsReadOnly="True"
+                                                     AcceptsReturn="True" TextWrapping="Wrap" Margin="0,4,0,0" />
+                                        </Grid>
+                                    </Border>
+                                </Grid>
+                            </TabItem>
+
+                            <TabItem Header="差分・ログ">
+                                <Grid Margin="10" DataContext="{Binding ElementName=RootWindow}">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="1.15*" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="0.85*" />
+                                    </Grid.RowDefinitions>
+                                    <TextBlock Text="保存前の事前検証差分" FontWeight="SemiBold" Margin="0,0,0,5" />
+                                    <TextBox Grid.Row="1" Text="{Binding DiffText, Mode=OneWay}" IsReadOnly="True"
+                                             AcceptsReturn="True" TextWrapping="Wrap" />
+                                    <TextBlock Grid.Row="2" Text="操作ログ" FontWeight="SemiBold" Margin="0,8,0,5" />
+                                    <TextBox Grid.Row="3" Text="{Binding LogText, Mode=OneWay}" IsReadOnly="True"
+                                             AcceptsReturn="True" TextWrapping="Wrap" />
+                                </Grid>
+                            </TabItem>
+                        </TabControl>
+                    </Grid>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <Border Grid.Row="3" Background="{DynamicResource SurfaceBrush}"
+                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0"
+                Padding="14,9">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="{Binding StatusText}" FontWeight="SemiBold"
+                               TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                               ToolTip="{Binding StatusText}" />
+                    <TextBlock Text="保存は必ず事前検証と差分表示 → 確認 → 自動バックアップ付き反映の順で実行します。"
+                               Foreground="{DynamicResource MutedBrush}" FontSize="11"
+                               TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+                <Button Grid.Column="1" Content="差分確認して保存" Click="DryRunSave_Click"
+                        Style="{StaticResource AccentButtonStyle}" IsEnabled="{Binding HasLoadedPals}"
+                        Padding="18,8" />
+            </Grid>
+        </Border>
+
+        <Border x:Name="BusyOverlay" Grid.RowSpan="4" Panel.ZIndex="100"
+                Background="{DynamicResource BusyOverlayBrush}" Cursor="Wait"
+                AutomationProperties.Name="処理中"
+                AutomationProperties.LiveSetting="Polite"
+                Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}">
+            <Border x:Name="BusyCard" Style="{StaticResource CardStyle}" Width="430" Padding="24"
+                    HorizontalAlignment="Center" VerticalAlignment="Center">
+                <StackPanel HorizontalAlignment="Stretch">
+                    <Grid x:Name="BusySpinner" Width="48" Height="48"
+                          HorizontalAlignment="Center" Margin="0,0,0,14">
+                        <Ellipse Stroke="{DynamicResource BorderBrush}" StrokeThickness="4" />
+                        <Ellipse x:Name="BusySpinnerArc"
+                                 Stroke="{DynamicResource AccentBrush}"
+                                 StrokeThickness="4"
+                                 StrokeDashArray="1,2.2"
+                                 StrokeDashCap="Round"
+                                 RenderTransformOrigin="0.5,0.5">
+                            <Ellipse.RenderTransform>
+                                <RotateTransform />
+                            </Ellipse.RenderTransform>
+                            <Ellipse.Style>
+                                <Style TargetType="Ellipse">
+                                    <Style.Triggers>
+                                        <MultiDataTrigger>
+                                            <MultiDataTrigger.Conditions>
+                                                <Condition Binding="{Binding IsVisible, RelativeSource={RelativeSource Self}}"
+                                                           Value="True" />
+                                                <Condition Binding="{Binding DataContext.IsBusyAnimationEnabled, RelativeSource={RelativeSource AncestorType={x:Type Window}}}"
+                                                           Value="True" />
+                                            </MultiDataTrigger.Conditions>
+                                            <MultiDataTrigger.EnterActions>
+                                                <BeginStoryboard x:Name="BusySpinnerStoryboard">
+                                                    <Storyboard>
+                                                        <DoubleAnimation
+                                                            Storyboard.TargetProperty="(UIElement.RenderTransform).(RotateTransform.Angle)"
+                                                            From="0" To="360" Duration="0:0:0.85"
+                                                            RepeatBehavior="Forever" />
+                                                    </Storyboard>
+                                                </BeginStoryboard>
+                                            </MultiDataTrigger.EnterActions>
+                                            <MultiDataTrigger.ExitActions>
+                                                <StopStoryboard BeginStoryboardName="BusySpinnerStoryboard" />
+                                            </MultiDataTrigger.ExitActions>
+                                        </MultiDataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Ellipse.Style>
+                        </Ellipse>
+                    </Grid>
+                    <TextBlock Text="処理中" FontSize="22" FontWeight="SemiBold"
+                               HorizontalAlignment="Center" />
+                    <TextBlock x:Name="BusyMessage" Text="{Binding BusyText}"
+                               MaxWidth="370" HorizontalAlignment="Center"
+                               TextAlignment="Center" TextWrapping="Wrap"
+                               Foreground="{DynamicResource MutedBrush}" Margin="0,10,0,0" />
+                    <TextBlock x:Name="BusyElapsed" Text="{Binding BusyElapsedText}"
+                               HorizontalAlignment="Center" TextAlignment="Center"
+                               Foreground="{DynamicResource MutedBrush}" FontSize="11"
+                               Margin="0,7,0,0" />
+                </StackPanel>
+            </Border>
+        </Border>
+    </Grid>
+</Window>

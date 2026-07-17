@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <PlatformTarget>x64</PlatformTarget>
+    <Platforms>x64</Platforms>
+    <AssemblyName>PalworldUIDPalEditor.Wpf</AssemblyName>
+    <RootNamespace>PalworldUIDPalEditor.Wpf</RootNamespace>
+    <Version>2.3.3</Version>
+    <FileVersion>2.3.3.0</FileVersion>
+    <AssemblyVersion>2.3.3.0</AssemblyVersion>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+</Project>

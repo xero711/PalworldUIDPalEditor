@@ -1,0 +1,11 @@
+Palworld game-data notice
+=========================
+
+Palworld names, skill text, identifiers, and icon artwork included with this
+interoperability tool are derived from the user's installed Palworld dedicated
+server build.  Palworld and those game assets are owned by Pocketpair, Inc.
+
+They are included only to identify save-data values and present the editor UI.
+No ownership of, or additional licence for, Pocketpair's material is claimed.
+This project is an unofficial community tool and is not affiliated with or
+endorsed by Pocketpair, Inc.
